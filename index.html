@@ -14,7 +14,6 @@
       --green: #22c55e;
       --red: #ef4444;
       --blue: #3b82f6;
-      --amber: #f59e0b;
       --border: #334155;
       --radius: 14px;
     }
@@ -51,23 +50,6 @@
     .card h2 { font-size: 15px; color: var(--muted); font-weight: 600; }
     .card-sub { font-size: 12px; color: var(--muted); }
 
-    /* Payback / ROI */
-    .roi-form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .roi-form input { flex: 1; min-width: 120px; }
-    .roi-form button {
-      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .roi-form button:hover { border-color: var(--blue); }
-    .roi-bar-track { height: 12px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 10px 0; border: 1px solid var(--border); }
-    .roi-bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-    .roi-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .roi-box { background: var(--card-2); padding: 10px; border-radius: 10px; }
-    .roi-box-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .roi-box-val { font-size: 14px; font-weight: 700; }
-    .roi-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
-
-    /* Monthly Profit Chart */
     .chart-scroll { overflow-x: auto; padding-bottom: 4px; }
     .chart-wrap {
       display: flex; align-items: stretch; gap: 8px; height: 210px;
@@ -93,7 +75,6 @@
     .chart-val { font-size: 10px; font-weight: 600; margin: 3px 0; white-space: nowrap; }
     .chart-lbl { font-size: 11px; color: var(--muted); margin-top: 6px; white-space: nowrap; }
 
-    /* Form */
     .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
     .tab {
       padding: 10px; border-radius: 10px; border: 1px solid var(--border);
@@ -115,7 +96,6 @@
       background: var(--blue); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
     }
 
-    /* Breakdown & History */
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
     .bar-track { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
@@ -176,20 +156,6 @@
 
     <div class="card">
       <div class="card-head">
-        <h2>Окупаемость аппарата</h2>
-        <span class="card-sub" id="roiScopeLabel">Все аппараты</span>
-      </div>
-      <form class="roi-form" id="roiForm">
-        <input type="text" id="roiMachine" list="machinesList" placeholder="Аппарат" value="Аппарат 1" required />
-        <input type="number" id="roiCost" placeholder="Цена покупки" step="any" min="0" required />
-        <button type="submit">Сохранить</button>
-      </form>
-      <datalist id="machinesList"></datalist>
-      <div id="roiContent"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
         <h2>Прибыль по месяцам</h2>
         <span class="card-sub">Нажми на столбец для фильтра</span>
       </div>
@@ -214,6 +180,7 @@
           <input type="text" id="machine" list="machinesList" placeholder="Аппарат (напр. ТЦ 1)" value="Аппарат 1" required />
           <input type="text" id="note" class="full" placeholder="Комментарий (необязательно)" />
         </div>
+        <datalist id="machinesList"></datalist>
         <button class="btn-submit" type="submit">Сохранить запись</button>
       </form>
     </div>
@@ -235,12 +202,10 @@
 
   <script>
     const TX_KEY = "vending_finance_v1";
-    const INV_KEY = "vending_investments_v1";
     const INCOME_CATS = ["Наличные", "Безнал / QR", "Прочий доход"];
     const EXPENSE_CATS = ["Закупка товара", "Аренда", "Электричество / Интернет", "Ремонт и сервис", "Прочее"];
 
     let transactions = loadJSON(TX_KEY, []);
-    let investments = loadJSON(INV_KEY, {});
     let currentType = "income";
     let showAllTime = false;
 
@@ -254,8 +219,6 @@
     const dateEl = document.getElementById("date");
     const tabIncome = document.getElementById("tabIncome");
     const tabExpense = document.getElementById("tabExpense");
-    const roiMachineEl = document.getElementById("roiMachine");
-    const roiCostEl = document.getElementById("roiCost");
     const restoreFileInput = document.getElementById("restoreFileInput");
 
     monthFilter.value = currentMonth;
@@ -301,7 +264,6 @@
 
     function save() {
       localStorage.setItem(TX_KEY, JSON.stringify(transactions));
-      localStorage.setItem(INV_KEY, JSON.stringify(investments));
     }
 
     function populateCategories() {
@@ -317,11 +279,7 @@
     }
 
     function getAllMachines() {
-      const set = new Set([
-        ...transactions.map(t => t.machine),
-        ...Object.keys(investments)
-      ].filter(Boolean));
-      return [...set].sort();
+      return [...new Set(transactions.map(t => t.machine).filter(Boolean))].sort();
     }
 
     function updateMachineControls() {
@@ -333,11 +291,6 @@
 
       const dl = document.getElementById("machinesList");
       dl.innerHTML = machines.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
-
-      if (machineFilter.value !== "ALL") {
-        roiMachineEl.value = machineFilter.value;
-        roiCostEl.value = investments[machineFilter.value] ?? "";
-      }
     }
 
     function getMachineFiltered() {
@@ -350,72 +303,6 @@
       return getMachineFiltered()
         .filter(t => showAllTime || t.date.slice(0, 7) === m)
         .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-    }
-
-    function renderROI() {
-      const mach = machineFilter.value;
-      document.getElementById("roiScopeLabel").textContent = mach === "ALL" ? "Все аппараты" : mach;
-
-      const scopedTx = getMachineFiltered();
-      const totalProfit = scopedTx.reduce((s, t) => s + (t.type === "income" ? t.amount : -t.amount), 0);
-
-      let totalCost = 0;
-      if (mach === "ALL") {
-        totalCost = Object.values(investments).reduce((s, v) => s + (Number(v) || 0), 0);
-      } else {
-        totalCost = Number(investments[mach]) || 0;
-      }
-
-      const box = document.getElementById("roiContent");
-      if (totalCost <= 0) {
-        box.innerHTML = `<div class="empty">Укажи стоимость покупки аппарата выше, чтобы отслеживать окупаемость</div>`;
-        return;
-      }
-
-      const rawPct = (totalProfit / totalCost) * 100;
-      const clampedPct = Math.max(0, Math.min(100, rawPct));
-      const remaining = Math.max(0, totalCost - totalProfit);
-      const isPaidOff = totalProfit >= totalCost;
-
-      const activeMonths = new Set(scopedTx.map(t => t.date.slice(0, 7))).size;
-      const avgMonthlyProfit = activeMonths > 0 ? totalProfit / activeMonths : 0;
-
-      let forecastText = "";
-      if (isPaidOff) {
-        forecastText = `Аппарат окупился! Чистый плюс сверх вложений: +${fmt(totalProfit - totalCost)}`;
-      } else if (avgMonthlyProfit > 0) {
-        const monthsLeft = Math.ceil(remaining / avgMonthlyProfit);
-        forecastText = `Средняя прибыль: +${fmt(avgMonthlyProfit)}/мес · до окупаемости примерно ${monthsLeft} мес.`;
-      } else {
-        forecastText = "Добавь доходы, чтобы рассчитать прогноз срока окупаемости.";
-      }
-
-      const barColor = isPaidOff ? "var(--green)" : rawPct >= 50 ? "var(--blue)" : "var(--amber)";
-
-      box.innerHTML = `
-        <div class="bar-head">
-          <span>Прогресс окупаемости</span>
-          <span style="font-weight:700; color:${isPaidOff ? "var(--green)" : "var(--text)"};">${Math.max(0, rawPct).toFixed(1)}%</span>
-        </div>
-        <div class="roi-bar-track">
-          <div class="roi-bar-fill" style="width:${clampedPct}%; background:${barColor};"></div>
-        </div>
-        <div class="roi-metrics">
-          <div class="roi-box">
-            <div class="roi-box-label">Вложения</div>
-            <div class="roi-box-val">${fmt(totalCost)}</div>
-          </div>
-          <div class="roi-box">
-            <div class="roi-box-label">Накоплено</div>
-            <div class="roi-box-val" style="color:${totalProfit >= 0 ? "var(--green)" : "var(--red)"}">${totalProfit >= 0 ? "+" : "−"}${fmt(Math.abs(totalProfit))}</div>
-          </div>
-          <div class="roi-box">
-            <div class="roi-box-label">${isPaidOff ? "Сверх цены" : "Осталось"}</div>
-            <div class="roi-box-val">${isPaidOff ? "+" + fmt(totalProfit - totalCost) : fmt(remaining)}</div>
-          </div>
-        </div>
-        <div class="roi-note">${forecastText}</div>
-      `;
     }
 
     function renderMonthlyChart() {
@@ -517,7 +404,6 @@
       profitEl.textContent = (profit >= 0 ? "+" : "−") + fmt(Math.abs(profit));
       profitEl.style.color = profit >= 0 ? "var(--green)" : "var(--red)";
 
-      renderROI();
       renderMonthlyChart();
       renderBreakdown(list, income, expense);
 
@@ -572,26 +458,6 @@
       render();
     });
 
-    document.getElementById("roiForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const mach = roiMachineEl.value.trim();
-      const cost = parseFloat(roiCostEl.value);
-      if (!mach || isNaN(cost) || cost < 0) return;
-
-      if (cost === 0) {
-        delete investments[mach];
-      } else {
-        investments[mach] = cost;
-      }
-      save();
-      render();
-    });
-
-    roiMachineEl.addEventListener("change", () => {
-      const m = roiMachineEl.value.trim();
-      roiCostEl.value = investments[m] ?? "";
-    });
-
     document.getElementById("txForm").addEventListener("submit", e => {
       e.preventDefault();
       const amount = parseFloat(document.getElementById("amount").value);
@@ -622,7 +488,6 @@
       render();
     });
 
-    // Export CSV
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const list = getFiltered();
       if (!list.length) return alert("Нет записей для экспорта");
@@ -639,43 +504,20 @@
       downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `vending-report-${showAllTime ? "all" : monthFilter.value}.csv`);
     });
 
-    // Backup JSON
     document.getElementById("backupJsonBtn").addEventListener("click", () => {
-      const payload = {
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        transactions,
-        investments
-      };
-      const json = JSON.stringify(payload, null, 2);
-      downloadBlob(new Blob([json], { type: "application/json;charset=utf-8;" }), `vending-backup-${todayStr}.json`);
+      const payload = { version: 2, exportedAt: new Date().toISOString(), transactions };
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }), `vending-backup-${todayStr}.json`);
     });
 
-    // Restore JSON
-    document.getElementById("restoreJsonBtn").addEventListener("click", () => {
-      restoreFileInput.click();
-    });
+    document.getElementById("restoreJsonBtn").addEventListener("click", () => restoreFileInput.click());
 
     restoreFileInput.addEventListener("change", async e => {
       const file = e.target.files[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const data = JSON.parse(text);
-
-        let nextTx = [];
-        let nextInv = {};
-
-        if (Array.isArray(data)) {
-          nextTx = data;
-        } else if (data && Array.isArray(data.transactions)) {
-          nextTx = data.transactions;
-          if (data.investments && typeof data.investments === "object") {
-            nextInv = data.investments;
-          }
-        } else {
-          throw new Error("Неверный формат файла");
-        }
+        const data = JSON.parse(await file.text());
+        const nextTx = Array.isArray(data) ? data : (data && Array.isArray(data.transactions) ? data.transactions : null);
+        if (!nextTx) throw new Error("Неверный формат файла");
 
         const sanitizedTx = nextTx
           .filter(t => t && (t.type === "income" || t.type === "expense") && Number(t.amount) > 0 && typeof t.date === "string")
@@ -689,17 +531,8 @@
             note: String(t.note || "")
           }));
 
-        const sanitizedInv = {};
-        for (const [k, v] of Object.entries(nextInv)) {
-          const num = Number(v);
-          if (k.trim() && num > 0) sanitizedInv[k.trim()] = num;
-        }
-
-        const ok = confirm(`Загрузить резервную копию? Будет восстановлено операций: ${sanitizedTx.length}. Текущие данные в браузере будут заменены.`);
-        if (!ok) return;
-
+        if (!confirm(`Загрузить резервную копию? Будет восстановлено операций: ${sanitizedTx.length}. Текущие данные будут заменены.`)) return;
         transactions = sanitizedTx;
-        investments = sanitizedInv;
         save();
         render();
         alert("База успешно восстановлена.");
